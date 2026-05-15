@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GIA Simulator</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f4f4ef;--card:#fff;--border:#e2e2da;
+  --txt:#1a1a1a;--muted:#6b6b6b;
+  --accent:#e85d26;--navy:#2e4a6b;
+  --green:#22a06b;--red:#e24b4a;--blue:#4a6fa5;
+}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);min-height:100vh;color:var(--txt);user-select:none}
+.screen{display:none;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:24px}
+.screen.active{display:flex}
+.card{background:var(--card);border-radius:20px;border:1px solid var(--border);padding:36px}
+
+/* HOME */
+#screen-home .card{max-width:520px;width:100%;text-align:center}
+.logo{font-size:52px;font-weight:900;letter-spacing:-3px;margin-bottom:4px}
+.logo .dot{color:var(--accent)}
+.tagline{font-size:13px;color:var(--muted);margin-bottom:28px;letter-spacing:.4px}
+.task-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:28px;text-align:left}
+.task-label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;text-align:left}
+.task-chip{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px 14px;cursor:pointer;transition:all .15s}
+.task-chip:hover{border-color:var(--accent);background:#fff8f4;transform:translateY(-1px)}
+.task-chip:active{transform:translateY(0)}
+.task-chip .cn{font-size:10px;font-weight:800;color:var(--accent);text-transform:uppercase;letter-spacing:1px;display:block;margin-bottom:3px}
+.task-chip .nm{font-size:13px;font-weight:700;display:block;margin-bottom:2px}
+.task-chip .tm{font-size:11px;color:var(--muted)}
+.tc-sel{font-size:10px;font-weight:700;color:var(--accent);margin-top:6px;display:block;letter-spacing:.3px;opacity:.6;transition:opacity .15s}
+.task-chip:hover .tc-sel{opacity:1}
+.tsbox-inactive{opacity:.28}
+.btn{background:var(--txt);color:#fff;border:none;border-radius:12px;padding:15px 32px;font-size:15px;font-weight:700;cursor:pointer;width:100%;transition:background .15s,transform .1s;letter-spacing:.3px}
+.btn:hover{background:#333}
+.btn:active{transform:scale(.98)}
+
+/* DIFFICULTY SELECTOR */
+.diff-section{margin-bottom:24px}
+.diff-label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px}
+.diff-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.diff-btn{background:var(--bg);border:2px solid var(--border);border-radius:12px;padding:14px 8px;font-size:13px;font-weight:700;cursor:pointer;color:var(--muted);transition:all .15s;line-height:1.4}
+.diff-btn:hover{border-color:#aaa;color:var(--txt)}
+.diff-btn .db-sub{font-size:10px;font-weight:600;display:block;margin-top:2px;opacity:.65}
+.diff-btn.easy.active{border-color:#22a06b;color:#22a06b;background:#f0fbf6}
+.diff-btn.normal.active{border-color:#d97900;color:#d97900;background:#fff9ed}
+.diff-btn.hard.active{border-color:#e24b4a;color:#e24b4a;background:#fff0f0}
+
+/* DIFF BADGE */
+.diff-badge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:6px;display:inline-block;margin-left:6px;vertical-align:middle}
+.diff-badge.easy{background:#dcf5eb;color:#1a7a4a}
+.diff-badge.normal{background:#fff3d6;color:#9a6000}
+.diff-badge.hard{background:#ffe0df;color:#b53030}
+
+/* End test button */
+.qhead-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.end-btn{background:transparent;border:1.5px solid var(--border);border-radius:10px;padding:6px 12px;font-size:11px;font-weight:700;color:var(--muted);cursor:pointer;transition:all .15s;white-space:nowrap}
+.end-btn:hover{border-color:var(--red);color:var(--red);background:#fff5f5}
+
+/* Confirm modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;display:flex;align-items:center;justify-content:center}
+.modal-box{background:var(--card);border-radius:20px;padding:32px 28px;max-width:340px;width:90%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+.modal-box h3{font-size:20px;font-weight:800;margin-bottom:10px}
+.modal-box p{font-size:14px;color:var(--muted);line-height:1.65;margin-bottom:24px}
+.modal-btns{display:flex;gap:10px}
+.modal-cancel{flex:1;padding:13px;border-radius:12px;font-size:14px;font-weight:700;cursor:pointer;background:var(--bg);border:1.5px solid var(--border);color:var(--txt)}
+.modal-confirm{flex:1;padding:13px;border-radius:12px;font-size:14px;font-weight:700;cursor:pointer;background:var(--red);border:none;color:#fff}
+
+/* History card */
+.hist-row{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px}
+.hist-row:last-child{border-bottom:none}
+.hist-rank{font-size:12px;font-weight:800;color:var(--muted);min-width:22px}
+.hist-date{flex:1;font-size:11px;color:var(--muted)}
+.hist-acc{font-size:15px;font-weight:800;min-width:42px;text-align:right}
+.hist-current{background:#fff9f6;border-radius:8px;margin:0 -8px;padding:9px 8px}
+.hist-current:last-child{border-bottom:none}
+.delta-up{color:#22a06b;font-size:11px;font-weight:700}
+.delta-down{color:#e24b4a;font-size:11px;font-weight:700}
+.delta-same{color:#bbb;font-size:11px}
+
+/* Toggle switch */
+.tgl-wrap{cursor:pointer;display:inline-flex;align-items:center}
+.tgl-wrap input{display:none}
+.tgl-track{width:44px;height:24px;background:#ccc;border-radius:12px;position:relative;transition:background .2s;flex-shrink:0}
+.tgl-thumb{width:20px;height:20px;background:#fff;border-radius:50%;position:absolute;top:2px;left:2px;transition:left .2s;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.tgl-wrap input:checked + .tgl-track{background:var(--navy)}
+.tgl-wrap input:checked + .tgl-track .tgl-thumb{left:22px}
+.qlimit-row{display:flex;align-items:center;justify-content:space-between;background:var(--bg);border:1.5px solid var(--border);border-radius:14px;padding:12px 16px;margin-bottom:20px;cursor:pointer;transition:border-color .15s}
+.qlimit-row:hover{border-color:#aaa}
+
+.qlimit-info{text-align:left}
+.qlimit-info .qi-title{font-size:13px;font-weight:700;color:var(--txt)}
+.qlimit-info .qi-sub{font-size:11px;color:var(--muted);margin-top:2px}
+
+/* Per-question countdown bar */
+.qlimit-track{height:5px;background:var(--border);border-radius:3px;margin-bottom:12px;overflow:hidden;display:none}
+.qlimit-bar{height:100%;width:100%;background:var(--green);border-radius:3px}
+
+/* INTRO */
+#screen-intro .card{max-width:480px;width:100%;text-align:center}
+.intro-badge{display:inline-block;background:var(--accent);color:#fff;font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;padding:5px 14px;border-radius:100px;margin-bottom:20px}
+.intro-title{font-size:26px;font-weight:800;margin-bottom:12px}
+.intro-desc{font-size:14px;color:var(--muted);line-height:1.7;margin-bottom:24px}
+.intro-pills{display:flex;gap:12px;justify-content:center;margin-bottom:28px;flex-wrap:wrap}
+.pill{background:var(--bg);border:1px solid var(--border);border-radius:100px;padding:8px 16px;font-size:13px;color:var(--muted)}
+.pill strong{color:var(--txt)}
+
+/* QUESTION SCREEN */
+#screen-question{padding:20px 24px;justify-content:flex-start;overflow-y:auto}
+.qwrap{max-width:660px;width:100%;margin-top:8px}
+.qhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.qhead-left{display:flex;flex-direction:column;gap:4px}
+.phase{font-size:11px;font-weight:800;color:var(--accent);text-transform:uppercase;letter-spacing:1.5px}
+.taskname{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.timer{background:var(--card);border:2px solid var(--border);border-radius:12px;padding:10px 20px;font-size:20px;font-weight:800;font-family:'Courier New',monospace;min-width:84px;text-align:center;transition:border-color .3s,color .3s}
+.timer.urgent{border-color:var(--accent);color:var(--accent)}
+.timer.pmode{color:#bbb;border-color:var(--border);font-size:14px;padding:10px 14px}
+.prog-track{height:3px;background:var(--border);border-radius:2px;margin-bottom:20px;overflow:hidden}
+.prog-bar{height:100%;background:var(--accent);border-radius:2px;transition:width 1s linear}
+.qcount{font-size:12px;color:var(--muted);margin-bottom:16px;font-weight:500}
+.qcard{background:var(--card);border-radius:18px;border:1px solid var(--border);padding:30px;width:100%}
+
+/* Practice hint */
+.phint{background:#fff8f0;border:1px solid #fcd5a8;border-radius:10px;padding:12px 16px;font-size:13px;color:#8a4010;margin-bottom:18px;line-height:1.5}
+.phint strong{display:block;font-size:14px;margin-bottom:2px;color:var(--accent)}
+
+/* Reasoning */
+.stmt{background:var(--navy);color:#fff;border-radius:12px;padding:24px;font-size:18px;font-weight:700;text-align:center;margin-bottom:8px;line-height:1.5;cursor:pointer;transition:background .15s}
+.stmt:hover{background:#3a5f80}
+.stmt .click-hint{display:block;font-size:12px;font-weight:400;color:rgba(255,255,255,.55);margin-top:10px}
+.qtxt{font-size:16px;font-weight:600;color:var(--muted);text-align:center;margin-bottom:22px}
+.answers{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.abtn{background:var(--blue);color:#fff;border:3px solid transparent;border-radius:12px;padding:18px 40px;font-size:17px;font-weight:800;cursor:pointer;min-width:120px;transition:all .15s}
+.abtn:hover{background:#3d5f95;transform:translateY(-1px)}
+.abtn.ok{background:var(--green)!important;border-color:var(--green)!important}
+.abtn.err{background:var(--red)!important;border-color:var(--red)!important}
+
+/* Perceptual Speed */
+.lpairs{display:flex;gap:20px;justify-content:center;margin-bottom:22px}
+.lpair{display:flex;flex-direction:column;align-items:center;gap:8px}
+.lcell{width:58px;height:58px;background:var(--navy);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;color:#fff;font-family:'Courier New',monospace}
+.nrow{display:flex;gap:10px;justify-content:center}
+.nbtn{width:56px;height:56px;background:var(--bg);border:2px solid var(--border);border-radius:10px;font-size:20px;font-weight:800;cursor:pointer;transition:all .15s;color:var(--txt)}
+.nbtn:hover{border-color:var(--navy);background:#e8f0ff}
+.nbtn.ok{background:var(--green)!important;color:#fff!important;border-color:var(--green)!important}
+.nbtn.err{background:var(--red)!important;color:#fff!important;border-color:var(--red)!important}
+
+/* Number Speed */
+.nboxrow{display:flex;gap:16px;justify-content:center;margin-bottom:8px}
+.nbox{width:100px;height:76px;background:var(--navy);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800;color:#fff;cursor:pointer;transition:all .15s;border:3px solid transparent}
+.nbox:hover{border-color:var(--accent);transform:scale(1.04)}
+.nbox.ok{background:var(--green);border-color:var(--green)}
+.nbox.err{background:var(--red);border-color:var(--red)}
+
+/* Word Meaning */
+.wrow{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.wbox{background:var(--navy);color:#fff;border-radius:12px;padding:20px 28px;font-size:17px;font-weight:700;cursor:pointer;transition:all .15s;border:3px solid transparent;min-width:110px;text-align:center}
+.wbox:hover{border-color:var(--accent);transform:translateY(-2px)}
+.wbox.ok{background:var(--green);border-color:var(--green)}
+.wbox.err{background:var(--red);border-color:var(--red)}
+
+/* Spatial */
+.sprow{display:flex;gap:20px;justify-content:center;flex-wrap:wrap;margin-bottom:22px}
+.sppair{background:#eef2f8;border:2px solid #c8d4e8;border-radius:14px;padding:16px 20px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.splabel{font-size:10px;color:#8899aa;text-transform:uppercase;letter-spacing:1px;font-weight:700;margin-bottom:4px}
+.spdiv{width:64px;height:1px;background:#c8d4e8;margin:6px 0}
+
+/* Toast */
+.toast{position:fixed;top:24px;left:50%;transform:translateX(-50%) translateY(-12px);background:var(--green);color:#fff;padding:10px 26px;border-radius:100px;font-size:14px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:999}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.wrong{background:var(--red)}
+
+/* Practice Complete */
+.pcomp{text-align:center;padding:8px 0}
+.pcomp .big-icon{font-size:48px;margin-bottom:16px}
+.pcomp h2{font-size:22px;font-weight:800;margin-bottom:10px}
+.pcomp p{font-size:14px;color:var(--muted);line-height:1.7;margin-bottom:28px}
+
+/* DASHBOARD */
+#screen-dashboard{padding:32px 24px;justify-content:flex-start;overflow-y:auto}
+.dashwrap{max-width:660px;width:100%}
+.dashwrap .card{margin-bottom:16px}
+.dash-h{font-size:22px;font-weight:900;margin-bottom:4px}
+.dash-sub{font-size:13px;color:var(--muted);margin-bottom:24px}
+.radar-wrap{display:flex;justify-content:center;margin-bottom:4px}
+.tsgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:20px}
+.tsbox{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:14px 10px;text-align:center}
+.tsbox .tsn{font-size:9px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:8px}
+.tsbox .tsa{font-size:22px;font-weight:800;display:block;margin-bottom:2px}
+.tsbox .tsacc{font-size:12px;font-weight:700;color:var(--accent)}
+.tsbox .tst{font-size:10px;color:var(--muted);margin-top:2px}
+.sumrow{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.sumbox{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:18px}
+.sumbox .sl{font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:6px}
+.sumbox .sv{font-size:28px;font-weight:900;display:block}
+.sumbox .ss{font-size:11px;color:var(--muted);margin-top:2px}
+
+@media(max-width:600px){
+  .task-grid{grid-template-columns:1fr}
+  .tsgrid{grid-template-columns:repeat(3,1fr)}
+  .sumrow{grid-template-columns:1fr 1fr}
+  .nboxrow{flex-wrap:wrap}
+  .wbox{padding:16px 20px;font-size:16px}
+}
+</style>
+</head>
+<body>
+
+<!-- HOME -->
+<div class="screen active" id="screen-home">
+  <div class="card" style="max-width:520px;width:100%;text-align:center">
+    <div class="logo">GIA<span class="dot">.</span></div>
+    <div class="tagline">General Intelligence Assessment — Practice Simulator</div>
+    <div class="task-label">เลือก Task ที่ต้องการฝึก</div>
+    <div class="task-grid">
+      <div class="task-chip" onclick="startTask(0)"><span class="cn">Task 1</span><span class="nm">Reasoning</span><span class="tm">⏱ 5 min</span><span class="tc-sel">▶ เลือก Task นี้</span></div>
+      <div class="task-chip" onclick="startTask(1)"><span class="cn">Task 2</span><span class="nm">Perceptual Speed</span><span class="tm">⏱ 1.5 min</span><span class="tc-sel">▶ เลือก Task นี้</span></div>
+      <div class="task-chip" onclick="startTask(2)"><span class="cn">Task 3</span><span class="nm">Number Speed</span><span class="tm">⏱ 2 min</span><span class="tc-sel">▶ เลือก Task นี้</span></div>
+      <div class="task-chip" onclick="startTask(3)"><span class="cn">Task 4</span><span class="nm">Word Meaning</span><span class="tm">⏱ 2 min</span><span class="tc-sel">▶ เลือก Task นี้</span></div>
+      <div class="task-chip" style="grid-column:span 2;max-width:240px;margin:0 auto;width:100%" onclick="startTask(4)"><span class="cn">Task 5</span><span class="nm">Spatial Visualisation</span><span class="tm">⏱ 1.5 min</span><span class="tc-sel">▶ เลือก Task นี้</span></div>
+    </div>
+    <div class="diff-section">
+      <div class="diff-label">ระดับความยาก</div>
+      <div class="diff-row">
+        <button class="diff-btn easy" id="db-easy" onclick="setDiff('easy')">Easy<span class="db-sub">ง่าย</span></button>
+        <button class="diff-btn normal active" id="db-normal" onclick="setDiff('normal')">Normal<span class="db-sub">ปานกลาง</span></button>
+        <button class="diff-btn hard" id="db-hard" onclick="setDiff('hard')">Hard<span class="db-sub">ยาก</span></button>
+      </div>
+    </div>
+    <div class="qlimit-row" id="qlimit-row" onclick="document.getElementById('timelimit-toggle').click()">
+      <div class="qlimit-info">
+        <div class="qi-title">⏱ จำกัดเวลาต่อข้อ</div>
+        <div class="qi-sub" id="qlimit-sub-txt">Normal: 5 วินาที/ข้อ</div>
+      </div>
+      <label class="tgl-wrap" onclick="event.stopPropagation()">
+        <input type="checkbox" id="timelimit-toggle" onchange="toggleTimeLimit()">
+        <div class="tgl-track"><div class="tgl-thumb"></div></div>
+      </label>
+    </div>
+    <button class="btn" onclick="startSim()">Full GIA — ทำทุก 5 Task →</button>
+  </div>
+</div>
+
+<!-- INTRO -->
+<div class="screen" id="screen-intro">
+  <div class="card" style="max-width:480px;width:100%;text-align:center">
+    <div class="intro-badge" id="intro-badge">Task 1 of 5</div>
+    <div class="intro-title" id="intro-title">Reasoning</div>
+    <div class="intro-desc" id="intro-desc"></div>
+    <div class="intro-pills">
+      <div class="pill">⏱ <strong id="intro-time">5 min</strong></div>
+      <div class="pill">🎯 <strong>8 ข้อฝึก</strong> ก่อนเริ่ม</div>
+      <div class="pill" id="intro-diff-pill">🟡 <strong id="intro-diff-txt">Normal</strong></div>
+      <div class="pill" id="intro-qlimit-pill" style="display:none">⚡ <strong id="intro-qlimit-txt">5s</strong>/ข้อ</div>
+    </div>
+    <button class="btn" onclick="startPractice()">เริ่มฝึก (Practice Mode)</button>
+  </div>
+</div>
+
+<!-- QUESTIONS -->
+<div class="screen" id="screen-question">
+  <div class="qwrap">
+    <div class="qhead">
+      <div class="qhead-left">
+        <div class="phase" id="q-phase">PRACTICE MODE</div>
+        <div class="taskname" id="q-taskname">TASK 1 — REASONING</div>
+      </div>
+      <div class="qhead-right">
+        <div class="timer pmode" id="q-timer">PRACTICE</div>
+        <button class="end-btn" id="end-test-btn" onclick="confirmEndTest()" style="display:none">✕ ยกเลิก</button>
+      </div>
+    </div>
+    <div class="prog-track"><div class="prog-bar" id="q-prog" style="width:0%"></div></div>
+    <div class="qcount" id="q-count">ข้อ 1 / 8</div>
+    <div class="qlimit-track" id="q-qlimit-track"><div class="qlimit-bar" id="q-qlimit-bar"></div></div>
+    <div id="q-area"></div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div class="screen" id="screen-dashboard">
+  <div class="dashwrap">
+    <div class="card">
+      <div class="dash-h" id="dash-h">ผลการทดสอบ GIA</div>
+      <div class="dash-sub" id="dash-sub"></div>
+      <div class="radar-wrap"><canvas id="radar" width="300" height="300"></canvas></div>
+      <div class="tsgrid" id="tsgrid"></div>
+    </div>
+    <div class="card">
+      <div style="font-size:16px;font-weight:800;margin-bottom:16px">สรุปภาพรวม</div>
+      <div class="sumrow" id="sumrow"></div>
+    </div>
+    <div class="card" id="hist-card" style="display:none">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+        <div style="font-size:16px;font-weight:800">ประวัติการทดสอบ</div>
+        <button onclick="clearHistory()" style="background:none;border:1.5px solid var(--border);border-radius:8px;padding:5px 12px;font-size:11px;font-weight:700;color:var(--muted);cursor:pointer">ล้างประวัติ</button>
+      </div>
+      <div id="hist-trend"></div>
+      <div id="hist-list"></div>
+    </div>
+    <div style="text-align:center;margin-top:4px">
+      <button class="btn" style="max-width:280px" id="dash-repeat-btn" onclick="resetAll()">ทำซ้ำอีกครั้ง</button>
+    </div>
+  </div>
+</div>
+
+<div id="modal-endtest" style="display:none" class="modal-overlay">
+  <div class="modal-box">
+    <div style="font-size:36px;margin-bottom:12px">⚠️</div>
+    <h3>ยกเลิกการทดสอบ?</h3>
+    <p>หากยกเลิก คะแนนในรอบนี้จะ<strong>ไม่ถูกบันทึก</strong>ในประวัติ</p>
+    <div class="modal-btns">
+      <button class="modal-cancel" onclick="closeEndModal()">ทำต่อ →</button>
+      <button class="modal-confirm" onclick="forceEndTest()">ยกเลิกการทดสอบ</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── CONFIG ──────────────────────────────────────────────────────────────────
+const TASKS = [
+  {id:1, name:'Reasoning',               short:'Reason',  time:300, practice:8,
+   desc:'อ่านประโยคเปรียบเทียบ คลิกเมื่อพร้อม แล้วตอบว่าใครมีคุณสมบัตินั้นมากกว่า/น้อยกว่า ทำงานทั้งเร็วและแม่นยำ'},
+  {id:2, name:'Perceptual Speed',        short:'Percept', time:90,  practice:8,
+   desc:'ดูคู่ตัวอักษร 4 คู่ นับว่ากี่คู่ที่เป็นตัวอักษรเดียวกัน (ไม่แยกพิมพ์เล็ก/ใหญ่) แล้วคลิกตัวเลขที่ถูกต้อง'},
+  {id:3, name:'Number Speed & Accuracy', short:'Number',  time:120, practice:8,
+   desc:'จากตัวเลข 3 ตัว หา Max และ Min แล้วเลือกตัวที่อยู่ห่างจากตัวกลางมากที่สุด'},
+  {id:4, name:'Word Meaning',            short:'Word',    time:120, practice:8,
+   desc:'มี 3 คำ — คำ 2 คำมีความสัมพันธ์กัน (synonyms หรือ antonyms) คลิกคำที่ "ไม่เข้าพวก"'},
+  {id:5, name:'Spatial Visualisation',   short:'Spatial', time:90,  practice:8,
+   desc:'ดูคู่สัญลักษณ์ นับว่ากี่คู่ที่สัญลักษณ์เหมือนกัน (หมุนได้แต่ไม่ใช่ภาพสะท้อน)'},
+];
+
+const NAMES = ['Tom','Fred','John','Pete','Wendy','Rachel','Bob','Paul','Amy','Lisa','Mark','Sue',
+               'Lee','Kim','Sam','Dan','Jan','Ed','Alex','Zoe','Carl','Emma','Mike','Nia','Roy',
+               'Beth','Jake','Lucy','Gus','Uma'];
+
+// ── ADJECTIVES BY DIFFICULTY ─────────────────────────────────────────────────
+const ADJS_EASY = [
+  {pos:'heavier',neg:'lighter'},{pos:'taller',neg:'shorter'},{pos:'faster',neg:'slower'},
+  {pos:'older',neg:'younger'},{pos:'louder',neg:'quieter'},{pos:'happier',neg:'sadder'},
+  {pos:'bigger',neg:'smaller'},{pos:'warmer',neg:'cooler'},
+  {pos:'brighter',neg:'darker'},{pos:'richer',neg:'poorer'},
+];
+const ADJS_NORMAL = [
+  ...ADJS_EASY,
+  {pos:'stronger',neg:'weaker'},{pos:'kinder',neg:'crueler'},
+  {pos:'calmer',neg:'angrier'},{pos:'smarter',neg:'duller'},
+  {pos:'bolder',neg:'timider'},{pos:'lazier',neg:'busier'},
+  {pos:'gentler',neg:'rougher'},{pos:'wiser',neg:'more foolish'},
+  {pos:'stricter',neg:'milder'},{pos:'broader',neg:'narrower'},
+];
+const ADJS_HARD = [
+  ...ADJS_NORMAL,
+  {pos:'more generous',neg:'more selfish'},{pos:'more patient',neg:'more impatient'},
+  {pos:'more honest',neg:'more dishonest'},{pos:'more confident',neg:'less confident'},
+  {pos:'more diligent',neg:'less diligent'},{pos:'more ambitious',neg:'less ambitious'},
+  {pos:'more optimistic',neg:'more pessimistic'},{pos:'more resilient',neg:'less resilient'},
+];
+
+// ── WORD BANK (tagged by difficulty) ────────────────────────────────────────
+const WORDS = [
+  // ── EASY synonyms ─────────────────────────────────────────────────────────
+  {pair:['halt','stop'],        odd:'cold',    rel:'synonyms', diff:'easy'},
+  {pair:['begin','start'],      odd:'heavy',   rel:'synonyms', diff:'easy'},
+  {pair:['big','large'],        odd:'quick',   rel:'synonyms', diff:'easy'},
+  {pair:['fast','rapid'],       odd:'blue',    rel:'synonyms', diff:'easy'},
+  {pair:['sad','unhappy'],      odd:'run',     rel:'synonyms', diff:'easy'},
+  {pair:['hot','warm'],         odd:'table',   rel:'synonyms', diff:'easy'},
+  {pair:['brave','bold'],       odd:'green',   rel:'synonyms', diff:'easy'},
+  {pair:['neat','tidy'],        odd:'river',   rel:'synonyms', diff:'easy'},
+  {pair:['small','little'],     odd:'dance',   rel:'synonyms', diff:'easy'},
+  {pair:['sick','ill'],         odd:'pencil',  rel:'synonyms', diff:'easy'},
+  {pair:['fix','repair'],       odd:'cloud',   rel:'synonyms', diff:'easy'},
+  {pair:['right','correct'],    odd:'sleep',   rel:'synonyms', diff:'easy'},
+  {pair:['scared','afraid'],    odd:'table',   rel:'synonyms', diff:'easy'},
+  {pair:['keep','hold'],        odd:'purple',  rel:'synonyms', diff:'easy'},
+  {pair:['pick','choose'],      odd:'river',   rel:'synonyms', diff:'easy'},
+  // ── EASY antonyms ─────────────────────────────────────────────────────────
+  {pair:['up','down'],          odd:'street',  rel:'antonyms', diff:'easy'},
+  {pair:['hot','cold'],         odd:'wood',    rel:'antonyms', diff:'easy'},
+  {pair:['old','young'],        odd:'pencil',  rel:'antonyms', diff:'easy'},
+  {pair:['tall','short'],       odd:'music',   rel:'antonyms', diff:'easy'},
+  {pair:['heavy','light'],      odd:'danger',  rel:'antonyms', diff:'easy'},
+  {pair:['good','bad'],         odd:'candle',  rel:'antonyms', diff:'easy'},
+  {pair:['left','right'],       odd:'forest',  rel:'antonyms', diff:'easy'},
+  {pair:['yes','no'],           odd:'basket',  rel:'antonyms', diff:'easy'},
+  {pair:['black','white'],      odd:'music',   rel:'antonyms', diff:'easy'},
+  {pair:['day','night'],        odd:'number',  rel:'antonyms', diff:'easy'},
+  // ── NORMAL synonyms ───────────────────────────────────────────────────────
+  {pair:['angry','furious'],    odd:'window',  rel:'synonyms', diff:'normal'},
+  {pair:['quiet','silent'],     odd:'purple',  rel:'synonyms', diff:'normal'},
+  {pair:['leap','jump'],        odd:'circle',  rel:'synonyms', diff:'normal'},
+  {pair:['thin','slim'],        odd:'speak',   rel:'synonyms', diff:'normal'},
+  {pair:['bright','vivid'],     odd:'paper',   rel:'synonyms', diff:'normal'},
+  {pair:['evil','wicked'],      odd:'gentle',  rel:'synonyms', diff:'normal'},
+  {pair:['laugh','chuckle'],    odd:'stone',   rel:'synonyms', diff:'normal'},
+  {pair:['huge','enormous'],    odd:'sleep',   rel:'synonyms', diff:'normal'},
+  {pair:['tired','weary'],      odd:'door',    rel:'synonyms', diff:'normal'},
+  {pair:['rich','wealthy'],     odd:'paint',   rel:'synonyms', diff:'normal'},
+  {pair:['speak','talk'],       odd:'cloud',   rel:'synonyms', diff:'normal'},
+  {pair:['smart','clever'],     odd:'water',   rel:'synonyms', diff:'normal'},
+  {pair:['cold','chilly'],      odd:'street',  rel:'synonyms', diff:'normal'},
+  {pair:['swift','quick'],      odd:'fence',   rel:'synonyms', diff:'normal'},
+  {pair:['hide','conceal'],     odd:'bright',  rel:'synonyms', diff:'normal'},
+  {pair:['strange','odd'],      odd:'flower',  rel:'synonyms', diff:'normal'},
+  {pair:['costly','pricey'],    odd:'gentle',  rel:'synonyms', diff:'normal'},
+  {pair:['damp','moist'],       odd:'purple',  rel:'synonyms', diff:'normal'},
+  {pair:['hurry','rush'],       odd:'flower',  rel:'synonyms', diff:'normal'},
+  {pair:['polite','courteous'], odd:'stone',   rel:'synonyms', diff:'normal'},
+  // ── NORMAL antonyms ───────────────────────────────────────────────────────
+  {pair:['open','close'],       odd:'yellow',  rel:'antonyms', diff:'normal'},
+  {pair:['love','hate'],        odd:'jacket',  rel:'antonyms', diff:'normal'},
+  {pair:['win','lose'],         odd:'forest',  rel:'antonyms', diff:'normal'},
+  {pair:['buy','sell'],         odd:'candle',  rel:'antonyms', diff:'normal'},
+  {pair:['push','pull'],        odd:'bottle',  rel:'antonyms', diff:'normal'},
+  {pair:['above','below'],      odd:'silver',  rel:'antonyms', diff:'normal'},
+  {pair:['true','false'],       odd:'basket',  rel:'antonyms', diff:'normal'},
+  {pair:['strong','weak'],      odd:'cloth',   rel:'antonyms', diff:'normal'},
+  {pair:['lend','borrow'],      odd:'window',  rel:'antonyms', diff:'normal'},
+  {pair:['attack','defend'],    odd:'candle',  rel:'antonyms', diff:'normal'},
+  {pair:['create','destroy'],   odd:'silver',  rel:'antonyms', diff:'normal'},
+  {pair:['praise','blame'],     odd:'forest',  rel:'antonyms', diff:'normal'},
+  {pair:['accept','reject'],    odd:'jacket',  rel:'antonyms', diff:'normal'},
+  {pair:['arrive','depart'],    odd:'number',  rel:'antonyms', diff:'normal'},
+  {pair:['increase','decrease'],odd:'cloth',   rel:'antonyms', diff:'normal'},
+  // ── HARD synonyms ─────────────────────────────────────────────────────────
+  {pair:['arduous','strenuous'],    odd:'lavish',       rel:'synonyms', diff:'hard'},
+  {pair:['benevolent','charitable'],odd:'coherent',     rel:'synonyms', diff:'hard'},
+  {pair:['candid','sincere'],       odd:'tenacious',    rel:'synonyms', diff:'hard'},
+  {pair:['melancholy','somber'],    odd:'frugal',       rel:'synonyms', diff:'hard'},
+  {pair:['frugal','thrifty'],       odd:'eloquent',     rel:'synonyms', diff:'hard'},
+  {pair:['robust','sturdy'],        odd:'pensive',      rel:'synonyms', diff:'hard'},
+  {pair:['eloquent','articulate'],  odd:'haughty',      rel:'synonyms', diff:'hard'},
+  {pair:['tenacious','persistent'], odd:'lucid',        rel:'synonyms', diff:'hard'},
+  {pair:['apathetic','indifferent'],odd:'spurious',     rel:'synonyms', diff:'hard'},
+  {pair:['ambiguous','vague'],      odd:'resilient',    rel:'synonyms', diff:'hard'},
+  {pair:['meticulous','thorough'],  odd:'apathetic',    rel:'synonyms', diff:'hard'},
+  {pair:['haughty','arrogant'],     odd:'meticulous',   rel:'synonyms', diff:'hard'},
+  {pair:['lucid','coherent'],       odd:'arduous',      rel:'synonyms', diff:'hard'},
+  {pair:['verbose','loquacious'],   odd:'benevolent',   rel:'synonyms', diff:'hard'},
+  {pair:['pensive','contemplative'],odd:'ambiguous',    rel:'synonyms', diff:'hard'},
+  {pair:['spurious','bogus'],       odd:'verbose',      rel:'synonyms', diff:'hard'},
+  // ── HARD antonyms ─────────────────────────────────────────────────────────
+  {pair:['expand','contract'],       odd:'melancholy',  rel:'antonyms', diff:'hard'},
+  {pair:['ascend','descend'],        odd:'spurious',    rel:'antonyms', diff:'hard'},
+  {pair:['applaud','condemn'],       odd:'frugal',      rel:'antonyms', diff:'hard'},
+  {pair:['reveal','conceal'],        odd:'tenacious',   rel:'antonyms', diff:'hard'},
+  {pair:['lavish','frugal'],         odd:'pensive',     rel:'antonyms', diff:'hard'},
+  {pair:['optimistic','pessimistic'],odd:'articulate',  rel:'antonyms', diff:'hard'},
+  {pair:['orthodox','unorthodox'],   odd:'haughty',     rel:'antonyms', diff:'hard'},
+  {pair:['virtue','vice'],           odd:'verbose',     rel:'antonyms', diff:'hard'},
+  {pair:['prosperity','adversity'],  odd:'candid',      rel:'antonyms', diff:'hard'},
+  {pair:['transparent','opaque'],    odd:'benevolent',  rel:'antonyms', diff:'hard'},
+];
+
+const LETTERS = 'abcdefghijklmnopqrstuvwxyz'.split('');
+const EASY_LETTERS = 'acefghijkorstwxyz'.split('');
+const CONFUSING = [
+  ['b','d','p','q'],
+  ['m','n','h'],
+  ['u','v','w'],
+  ['c','e','o'],
+  ['f','t'],
+  ['i','j','l'],
+];
+
+// Spatial chars: must be asymmetric so mirrored ≠ original
+const SPATIAL_CHARS_EASY   = ['R','F','L','J','P'];
+const SPATIAL_CHARS_NORMAL = ['R','F','J','L','P','G','Q','7'];
+const SPATIAL_CHARS_HARD   = ['R','F','J','L','P','G','Q','K','2','3','4','7'];
+
+// ── STATE ────────────────────────────────────────────────────────────────────
+let S = {};
+let selectedDiff = 'normal';
+let selectedTimeLimit = false;
+
+const Q_TIME_MS = {easy:6000, normal:5000, hard:3500};
+
+function initState(){
+  S={
+    taskIdx:0, isPractice:true, practiceCount:0, realCount:0,
+    timerSec:0, timerInt:null,
+    scores:TASKS.map(()=>({attempted:0,correct:0,times:[]})),
+    qStart:0, locked:false,
+    rPhase:'statement', rData:null,
+    difficulty: selectedDiff,
+    usedWords: new Set(),
+    usedAdjs: new Set(),
+    timeLimitOn: selectedTimeLimit,
+    qTimerInt: null, qTimerRem: 0, qTimerTotal: 1,
+    singleTask: false,
+  };
+}
+
+function setDiff(d){
+  selectedDiff = d;
+  document.querySelectorAll('.diff-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('db-'+d).classList.add('active');
+  updateTimeLimitDisplay();
+}
+
+function toggleTimeLimit(){
+  selectedTimeLimit = document.getElementById('timelimit-toggle').checked;
+  updateTimeLimitDisplay();
+}
+
+function updateTimeLimitDisplay(){
+  const times={easy:'6',normal:'5',hard:'3.5'};
+  const labels={easy:'Easy',normal:'Normal',hard:'Hard'};
+  const colors={easy:'#22a06b',normal:'#d97900',hard:'#e24b4a'};
+  const bgs={easy:'#f0fbf6',normal:'#fff9ed',hard:'#fff0f0'};
+  const row=document.getElementById('qlimit-row');
+  const sub=document.getElementById('qlimit-sub-txt');
+  if(!row||!sub)return;
+  sub.textContent=`${labels[selectedDiff]}: ${times[selectedDiff]} วินาที/ข้อ`;
+  if(selectedTimeLimit){
+    row.style.borderColor=colors[selectedDiff];
+    row.style.background=bgs[selectedDiff];
+  }else{
+    row.style.borderColor='';
+    row.style.background='';
+  }
+}
+
+function resetAll(){
+  clearInterval(S.timerInt);
+  clearInterval(S.qTimerInt);
+  initState();
+  showScr('home');
+  setDiff(selectedDiff);
+  document.getElementById('timelimit-toggle').checked = selectedTimeLimit;
+  updateTimeLimitDisplay();
+}
+
+// ── SCREENS ──────────────────────────────────────────────────────────────────
+function showScr(n){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+n).classList.add('active');
+}
+
+// ── FLOW ─────────────────────────────────────────────────────────────────────
+function startSim(){S.taskIdx=0;S.singleTask=false;showIntro()}
+
+function startTask(idx){S.taskIdx=idx;S.singleTask=true;showIntro()}
+
+function showIntro(){
+  const t=TASKS[S.taskIdx];
+  document.getElementById('intro-badge').textContent=
+    S.singleTask?`Task ${t.id} · Single Task`:`Task ${t.id} of ${TASKS.length}`;
+  document.getElementById('intro-title').textContent=t.name;
+  document.getElementById('intro-desc').textContent=t.desc;
+  document.getElementById('intro-time').textContent=(t.time/60)+' min';
+  const diffNames={easy:'Easy',normal:'Normal',hard:'Hard'};
+  document.getElementById('intro-diff-txt').textContent=diffNames[S.difficulty];
+  // Per-question time limit pill
+  const qlPill=document.getElementById('intro-qlimit-pill');
+  const qlTimes={easy:'6s',normal:'5s',hard:'3.5s'};
+  qlPill.style.display=S.timeLimitOn?'':'none';
+  document.getElementById('intro-qlimit-txt').textContent=qlTimes[S.difficulty];
+  // Reset used-question tracking for this task
+  S.usedWords=new Set();
+  S.usedAdjs=new Set();
+  showScr('intro');
+}
+
+function startPractice(){
+  S.isPractice=true; S.practiceCount=0; S.locked=false;
+  clearInterval(S.timerInt);
+  updateQHeader(); showScr('question'); renderQ();
+}
+
+function startReal(){
+  S.isPractice=false; S.realCount=0; S.locked=false;
+  const t=TASKS[S.taskIdx];
+  S.timerSec=t.time;
+  updateQHeader(); updateTimer();
+  clearInterval(S.timerInt);
+  S.timerInt=setInterval(()=>{
+    S.timerSec--;
+    updateTimer();
+    if(S.timerSec<=0){clearInterval(S.timerInt);nextTask()}
+  },1000);
+  renderQ();
+}
+
+function updateQHeader(){
+  const t=TASKS[S.taskIdx];
+  document.getElementById('q-phase').textContent=S.isPractice?'PRACTICE MODE':'REAL TEST';
+  const diffNames={easy:'Easy',normal:'Normal',hard:'Hard'};
+  document.getElementById('q-taskname').innerHTML=
+    `TASK ${t.id} — ${t.name.toUpperCase()} <span class="diff-badge ${S.difficulty}">${diffNames[S.difficulty]}</span>`;
+  const el=document.getElementById('q-timer');
+  if(S.isPractice){el.textContent='PRACTICE';el.className='timer pmode'}
+  else{el.className='timer';updateTimer()}
+  document.getElementById('end-test-btn').style.display='';
+  const track=document.getElementById('q-qlimit-track');
+  track.style.display=(!S.isPractice && S.timeLimitOn)?'':'none';
+}
+
+function updateTimer(){
+  const el=document.getElementById('q-timer');
+  const m=Math.floor(S.timerSec/60),s=S.timerSec%60;
+  el.textContent=m+':'+String(s).padStart(2,'0');
+  el.classList.toggle('urgent',S.timerSec<=20);
+}
+
+function updateProg(){
+  const bar=document.getElementById('q-prog');
+  if(S.isPractice){
+    bar.style.width=(S.practiceCount/TASKS[S.taskIdx].practice*100)+'%';
+  }else{
+    const t=TASKS[S.taskIdx];
+    bar.style.width=((t.time-S.timerSec)/t.time*100)+'%';
+  }
+}
+
+function updateCount(){
+  const t=TASKS[S.taskIdx];
+  const el=document.getElementById('q-count');
+  if(S.isPractice) el.textContent=`ข้อ ${S.practiceCount+1} / ${t.practice} (ฝึก)`;
+  else el.textContent=`ข้อที่ ${S.realCount+1} (จริง) — ทำต่อไปจนหมดเวลา`;
+}
+
+function advance(){
+  if(S.isPractice){
+    S.practiceCount++;
+    if(S.practiceCount>=TASKS[S.taskIdx].practice) showPracticeComplete();
+    else{S.locked=false;renderQ()}
+  }else{
+    S.realCount++;S.locked=false;renderQ();
+  }
+}
+
+function showPracticeComplete(){
+  const t=TASKS[S.taskIdx];
+  document.getElementById('q-area').innerHTML=`
+    <div class="qcard"><div class="pcomp">
+      <div class="big-icon">✅</div>
+      <h2>ฝึกเสร็จแล้ว!</h2>
+      <p>คุณฝึกครบ ${t.practice} ข้อแล้ว<br>
+         ตอนนี้จะเริ่มจับเวลา <strong>${t.time/60} นาที</strong> สำหรับการทดสอบจริง<br>
+         ทำให้ได้มากที่สุดและแม่นยำที่สุด!</p>
+      <button class="btn" onclick="startReal()">เริ่มทดสอบจริง →</button>
+    </div></div>`;
+  document.getElementById('q-count').textContent='เตรียมพร้อม!';
+  document.getElementById('q-prog').style.width='100%';
+}
+
+function nextTask(){
+  clearInterval(S.timerInt);
+  if(S.singleTask){showDash();return;}
+  S.taskIdx++;
+  if(S.taskIdx>=TASKS.length) showDash();
+  else{S.isPractice=true;S.practiceCount=0;showIntro()}
+}
+
+// ── PICKERS (no-repeat) ──────────────────────────────────────────────────────
+function pickAdj(){
+  const pool = S.difficulty==='easy'?ADJS_EASY : S.difficulty==='normal'?ADJS_NORMAL : ADJS_HARD;
+  let available = pool.filter(a=>!S.usedAdjs.has(a.pos));
+  if(available.length===0){S.usedAdjs.clear();available=pool}
+  const chosen = available[rand(available.length)];
+  S.usedAdjs.add(chosen.pos);
+  return chosen;
+}
+
+function pickWord(){
+  const pool = WORDS.filter(w=>
+    S.difficulty==='easy' ? w.diff==='easy' :
+    S.difficulty==='normal' ? w.diff!=='hard' : w.diff!=='easy'
+  );
+  const key = w => w.pair[0]+'_'+w.pair[1];
+  let available = pool.filter(w=>!S.usedWords.has(key(w)));
+  if(available.length===0){S.usedWords.clear();available=pool}
+  const chosen = available[rand(available.length)];
+  S.usedWords.add(key(chosen));
+  return chosen;
+}
+
+// ── RENDER DISPATCHER ────────────────────────────────────────────────────────
+function renderQ(){
+  S.qStart=Date.now(); updateProg(); updateCount();
+  const id=TASKS[S.taskIdx].id;
+  if(id===1) renderReasoning();
+  else if(id===2) renderPerceptual();
+  else if(id===3) renderNumber();
+  else if(id===4) renderWord();
+  else if(id===5) renderSpatial();
+  startQTimer();
+}
+
+// ── TASK 1: REASONING ────────────────────────────────────────────────────────
+function renderReasoning(){
+  const adj = pickAdj();
+  const [A,B]=shuf([...NAMES]).slice(0,2);
+  const negProb = S.difficulty==='easy'?0 : S.difficulty==='normal'?0.35 : 0.55;
+  const neg=Math.random()<negProb, askPos=Math.random()<.5;
+  let stmt,question,answer;
+  if(!neg){
+    stmt=`${A} is ${adj.pos} than ${B}.`;
+    if(askPos){question=`Who is ${adj.pos}?`;answer=A}
+    else{question=`Who is ${adj.neg}?`;answer=B}
+  }else{
+    stmt=`${A} is not as ${adj.pos} as ${B}.`;
+    if(askPos){question=`Who is ${adj.pos}?`;answer=B}
+    else{question=`Who is ${adj.neg}?`;answer=A}
+  }
+  S.rData={A,B,answer,question};S.rPhase='statement';
+  const hint=S.isPractice?`<div class="phint"><strong>💡 ฝึก — Reasoning</strong>อ่านประโยค แล้วคลิกเมื่อพร้อมตอบคำถาม</div>`:'';
+  document.getElementById('q-area').innerHTML=`
+    <div class="qcard">${hint}
+      <div class="stmt" id="stmt-box" onclick="revealReasoning()">
+        ${stmt}<span class="click-hint">คลิกเมื่อพร้อมตอบ →</span>
+      </div>
+    </div>`;
+}
+
+function revealReasoning(){
+  if(S.rPhase!=='statement')return;
+  S.rPhase='question';
+  const{A,B,answer,question}=S.rData;
+  const names=shuf([A,B]);
+  document.getElementById('q-area').innerHTML=`
+    <div class="qcard">
+      <div class="qtxt">${question}</div>
+      <div class="answers">
+        ${names.map(n=>`<button class="abtn" onclick="checkReasoning(this,'${n}','${answer}')">${n}</button>`).join('')}
+      </div>
+    </div>`;
+}
+
+function checkReasoning(btn,chosen,answer){
+  if(S.locked)return; S.locked=true;
+  const ok=chosen===answer;
+  btn.classList.add(ok?'ok':'err');
+  if(!ok) document.querySelectorAll('.abtn').forEach(b=>{if(b.textContent.trim()===answer)b.classList.add('ok')});
+  record(ok); setTimeout(advance,800);
+}
+
+// ── TASK 2: PERCEPTUAL SPEED ─────────────────────────────────────────────────
+function getConfusingPair(l){
+  const group=CONFUSING.find(g=>g.includes(l));
+  if(!group)return null;
+  const others=group.filter(x=>x!==l);
+  return others[rand(others.length)];
+}
+
+function renderPerceptual(){
+  const src = S.difficulty==='easy' ? EASY_LETTERS : LETTERS;
+  let pairs=[],correct=0;
+  for(let i=0;i<4;i++){
+    const l1=src[rand(src.length)];
+    const same=Math.random()<.5;
+    let l2;
+    if(same){
+      l2=l1;correct++;
+    }else if(S.difficulty==='hard' && Math.random()<.7){
+      l2=getConfusingPair(l1)||LETTERS.filter(x=>x!==l1)[rand(25)];
+    }else{
+      l2=LETTERS.filter(x=>x!==l1)[rand(25)];
+    }
+    pairs.push({top:Math.random()<.5?l1.toUpperCase():l1, bot:Math.random()<.5?l2.toUpperCase():l2});
+  }
+  const hint=S.isPractice?`<div class="phint"><strong>💡 ฝึก — Perceptual Speed</strong>นับคู่ที่ตัวอักษรเหมือนกัน (A = a) แล้วคลิกตัวเลขที่ตรงกัน</div>`:'';
+  document.getElementById('q-area').innerHTML=`
+    <div class="qcard">${hint}
+      <div class="lpairs">
+        ${pairs.map(p=>`<div class="lpair"><div class="lcell">${p.top}</div><div class="lcell">${p.bot}</div></div>`).join('')}
+      </div>
+      <div class="qtxt">มีกี่คู่ที่ตัวอักษรเหมือนกัน?</div>
+      <div class="nrow">
+        ${[0,1,2,3,4].map(n=>`<button class="nbtn" onclick="checkPerc(this,${n},${correct})">${n}</button>`).join('')}
+      </div>
+    </div>`;
+}
+
+function checkPerc(btn,chosen,answer){
+  if(S.locked)return; S.locked=true;
+  const ok=chosen===answer;
+  btn.classList.add(ok?'ok':'err');
+  if(!ok) document.querySelectorAll('.nbtn').forEach(b=>{if(+b.textContent===answer)b.classList.add('ok')});
+  record(ok); setTimeout(advance,800);
+}
+
+// ── TASK 3: NUMBER SPEED ─────────────────────────────────────────────────────
+function renderNumber(){
+  const maxN = S.difficulty==='easy'?20 : S.difficulty==='normal'?40 : 99;
+  let a,b,c,lo,mid,hi;
+  do{
+    a=rand(maxN)+1; b=rand(maxN)+1; c=rand(maxN)+1;
+    if(a===b||b===c||a===c) continue;
+    [lo,mid,hi]=[a,b,c].sort((x,y)=>x-y);
+    if(S.difficulty==='easy' && Math.abs((hi-mid)-(mid-lo))<3) continue;
+    break;
+  }while(true);
+  const answer=(hi-mid)>=(mid-lo)?hi:lo;
+  const nums=shuf([a,b,c]);
+  const hint=S.isPractice?`<div class="phint"><strong>💡 ฝึก — Number Speed</strong>หา Max และ Min แล้วดูว่าตัวไหนห่างจากตัวกลางมากกว่า แล้วคลิก</div>`:'';
+  document.getElementById('q-area').innerHTML=`
+    <div class="qcard">${hint}
+      <div class="qtxt">เลือกตัวเลขที่ห่างจากตัวที่เหลือมากที่สุด</div>
+      <div class="nboxrow">
+        ${nums.map(n=>`<div class="nbox" onclick="checkNum(this,${n},${answer})">${n}</div>`).join('')}
+      </div>
+    </div>`;
+}
+
+function checkNum(el,chosen,answer){
+  if(S.locked)return; S.locked=true;
+  const ok=chosen===answer;
+  el.classList.add(ok?'ok':'err');
+  if(!ok) document.querySelectorAll('.nbox').forEach(b=>{if(+b.textContent===answer)b.classList.add('ok')});
+  record(ok); setTimeout(advance,800);
+}
+
+// ── TASK 4: WORD MEANING ─────────────────────────────────────────────────────
+function renderWord(){
+  const g = pickWord();
+  const words=shuf([g.pair[0],g.pair[1],g.odd]);
+  const odd=g.odd;
+  const relTxt=g.rel==='antonyms'?'คำสองคำเป็น "คำตรงข้าม" กัน':'คำสองคำมี "ความหมายเหมือนกัน"';
+  const hint=S.isPractice?`<div class="phint"><strong>💡 ฝึก — Word Meaning</strong>${relTxt} — คลิกคำที่ไม่เข้าพวก</div>`:'';
+  document.getElementById('q-area').innerHTML=`
+    <div class="qcard">${hint}
+      <div class="qtxt">คลิกคำที่ไม่เข้าพวก (Odd one out)</div>
+      <div class="wrow">
+        ${words.map(w=>`<div class="wbox" onclick="checkWord(this,'${w}','${odd}')">${w}</div>`).join('')}
+      </div>
+    </div>`;
+}
+
+function checkWord(el,chosen,answer){
+  if(S.locked)return; S.locked=true;
+  const ok=chosen===answer;
+  el.classList.add(ok?'ok':'err');
+  if(!ok) document.querySelectorAll('.wbox').forEach(b=>{if(b.textContent.trim()===answer)b.classList.add('ok')});
+  record(ok); setTimeout(advance,800);
+}
+
+// ── TASK 5: SPATIAL VISUALISATION ────────────────────────────────────────────
+function renderSpatial(){
+  const ROTS_EASY=[0,180];
+  const ROTS_NORM=[0,90,180,270];
+  const rots = S.difficulty==='easy' ? ROTS_EASY : ROTS_NORM;
+  const numPairs = S.difficulty==='hard' ? 3 : 2;
+  const charPool = S.difficulty==='easy' ? SPATIAL_CHARS_EASY :
+                   S.difficulty==='normal' ? SPATIAL_CHARS_NORMAL : SPATIAL_CHARS_HARD;
+  const usedChars = new Set();
+  let pairs=[],matchCount=0;
+  for(let i=0;i<numPairs;i++){
+    const isMirror=Math.random()<.5;
+    if(!isMirror)matchCount++;
+    const avail=charPool.filter(c=>!usedChars.has(c));
+    const pool=avail.length>0?avail:charPool;
+    const char=pool[rand(pool.length)];
+    usedChars.add(char);
+    pairs.push({isMirror, r1:rots[rand(rots.length)], r2:rots[rand(rots.length)], char});
+  }
+  const hint=S.isPractice?`<div class="phint"><strong>💡 ฝึก — Spatial Visualisation</strong>นับคู่ที่สัญลักษณ์ "เหมือนกัน" (หมุนได้) ไม่ใช่ภาพสะท้อนกัน</div>`:'';
+  const pairsHtml=pairs.map((p,i)=>`
+    <div class="sppair">
+      <div class="splabel">คู่ที่ ${i+1}</div>
+      ${drawSymbol(p.char,p.r1,false)}
+      <div class="spdiv"></div>
+      ${drawSymbol(p.char,p.r2,p.isMirror)}
+    </div>`).join('');
+  const maxAns=numPairs;
+  document.getElementById('q-area').innerHTML=`
+    <div class="qcard">${hint}
+      <div class="qtxt">มีกี่คู่ที่สัญลักษณ์เหมือนกัน?</div>
+      <div class="sprow">${pairsHtml}</div>
+      <div class="nrow">
+        ${Array.from({length:maxAns+1},(_,n)=>n).map(n=>`<button class="nbtn" onclick="checkSpatial(this,${n},${matchCount})">${n}</button>`).join('')}
+      </div>
+    </div>`;
+}
+
+function drawSymbol(char,deg,mirrored){
+  const inner=mirrored
+    ?`<g transform="translate(60,0) scale(-1,1)"><text x="30" y="43" font-size="42" font-weight="900" font-family="Georgia,'Times New Roman',serif" fill="#2e4a6b" text-anchor="middle">${char}</text></g>`
+    :`<text x="30" y="43" font-size="42" font-weight="900" font-family="Georgia,'Times New Roman',serif" fill="#2e4a6b" text-anchor="middle">${char}</text>`;
+  return `<svg width="64" height="64" viewBox="0 0 60 60" style="display:block"><g transform="rotate(${deg},30,30)">${inner}</g></svg>`;
+}
+
+function checkSpatial(btn,chosen,answer){
+  if(S.locked)return; S.locked=true;
+  const ok=chosen===answer;
+  btn.classList.add(ok?'ok':'err');
+  if(!ok) document.querySelectorAll('.nbtn').forEach(b=>{if(+b.textContent===answer)b.classList.add('ok')});
+  record(ok); setTimeout(advance,800);
+}
+
+// ── PER-QUESTION TIMER ───────────────────────────────────────────────────────
+function startQTimer(){
+  clearInterval(S.qTimerInt);
+  if(!S.timeLimitOn || S.isPractice) return;
+  const total=Q_TIME_MS[S.difficulty];
+  S.qTimerTotal=total; S.qTimerRem=total;
+  const bar=document.getElementById('q-qlimit-bar');
+  if(bar){bar.style.width='100%';bar.style.background='#22a06b';}
+  S.qTimerInt=setInterval(()=>{
+    S.qTimerRem-=50;
+    updateQTimerBar();
+    if(S.qTimerRem<=0){
+      clearInterval(S.qTimerInt); S.qTimerInt=null;
+      timeoutQuestion();
+    }
+  },50);
+}
+
+function clearQTimer(){
+  clearInterval(S.qTimerInt); S.qTimerInt=null;
+  const bar=document.getElementById('q-qlimit-bar');
+  if(bar){bar.style.width='100%';bar.style.background='#22a06b';}
+}
+
+function updateQTimerBar(){
+  const bar=document.getElementById('q-qlimit-bar');
+  if(!bar)return;
+  const pct=Math.max(0,S.qTimerRem/S.qTimerTotal*100);
+  bar.style.width=pct+'%';
+  bar.style.background=pct>50?'#22a06b':pct>25?'#d97900':'#e24b4a';
+}
+
+function timeoutQuestion(){
+  if(S.locked)return; S.locked=true;
+  document.querySelectorAll('.abtn,.nbtn,.nbox,.wbox').forEach(b=>{
+    if(!b.classList.contains('ok'))b.classList.add('err');
+  });
+  const stmt=document.getElementById('stmt-box');
+  if(stmt)stmt.style.background='#c0392b';
+  record(false);
+  const el=document.getElementById('toast');
+  el.textContent='⏰ หมดเวลา!';
+  setTimeout(advance,800);
+}
+
+// ── HISTORY ──────────────────────────────────────────────────────────────────
+const HIST_KEY='gia_history';
+
+function loadHistory(){
+  try{return JSON.parse(localStorage.getItem(HIST_KEY)||'[]')}catch(e){return[]}
+}
+
+function saveHistory(entry){
+  const hist=loadHistory();
+  hist.unshift(entry);
+  if(hist.length>10)hist.length=10;
+  localStorage.setItem(HIST_KEY,JSON.stringify(hist));
+}
+
+function clearHistory(){
+  if(!confirm('ล้างประวัติทั้งหมด?'))return;
+  localStorage.removeItem(HIST_KEY);
+  document.getElementById('hist-card').style.display='none';
+}
+
+function renderHistCard(hist){
+  const card=document.getElementById('hist-card');
+  if(!hist.length){card.style.display='none';return}
+  card.style.display='';
+  document.getElementById('hist-trend').innerHTML=hist.length>=2?renderHistTrend(hist):'';
+  const diffNames={easy:'Easy',normal:'Normal',hard:'Hard'};
+  document.getElementById('hist-list').innerHTML=hist.map((e,idx)=>{
+    const isCur=idx===0;
+    const prv=hist[idx+1];
+    const d=prv?e.accuracy-prv.accuracy:null;
+    const dHtml=d===null?`<span style="min-width:54px"></span>`:
+      d>0?`<span class="delta-up" style="min-width:54px;text-align:right">▲ +${d}%</span>`:
+      d<0?`<span class="delta-down" style="min-width:54px;text-align:right">▼ ${d}%</span>`:
+      `<span class="delta-same" style="min-width:54px;text-align:right">─</span>`;
+    const dt=new Date(e.ts).toLocaleDateString('th-TH',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+    const modeBadge=e.singleTask&&e.singleTaskId
+      ?`<span style="font-size:9px;background:#e8f0ff;color:#4a6fa5;border-radius:5px;padding:2px 6px;font-weight:700">T${e.singleTaskId}</span>`
+      :`<span class="diff-badge ${e.diff}">${diffNames[e.diff]}</span>`;
+    return `<div class="hist-row${isCur?' hist-current':''}">
+      <span class="hist-rank">${isCur?'★':'#'+(idx+1)}</span>
+      <span class="hist-date">${dt}</span>
+      ${modeBadge}
+      <span style="font-size:12px;color:var(--muted);min-width:38px">${e.totalAttempted}ข้อ</span>
+      <span class="hist-acc" style="${isCur?'color:var(--accent)':''}">${e.accuracy}%</span>
+      ${dHtml}
+    </div>`;
+  }).join('');
+}
+
+function renderHistTrend(hist){
+  const accs=[...hist].reverse().map(h=>h.accuracy);
+  const n=accs.length,bw=24,gap=6,pH=16,H=48;
+  const W=n*(bw+gap)-gap;
+  const bars=accs.map((a,i)=>{
+    const bh=Math.max(4,Math.round(a/100*H));
+    const x=i*(bw+gap),y=H-bh,isLast=i===n-1;
+    return `<rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="3" fill="${isLast?'#e85d26':'#d8d8d0'}"/>
+            <text x="${x+bw/2}" y="${H+pH}" text-anchor="middle" font-size="9" fill="#888">${a}</text>`;
+  }).join('');
+  return `<div style="overflow-x:auto;margin-bottom:16px"><svg width="${W}" height="${H+pH+4}" style="display:block;margin:0 auto">${bars}</svg></div>`;
+}
+
+// ── END TEST ──────────────────────────────────────────────────────────────────
+function confirmEndTest(){
+  document.getElementById('modal-endtest').style.display='flex';
+}
+function closeEndModal(){
+  document.getElementById('modal-endtest').style.display='none';
+}
+function forceEndTest(){
+  document.getElementById('modal-endtest').style.display='none';
+  resetAll();
+}
+
+// ── SCORING ──────────────────────────────────────────────────────────────────
+function record(ok){
+  clearQTimer();
+  if(!S.isPractice){
+    const sc=S.scores[S.taskIdx];
+    sc.attempted++;
+    if(ok)sc.correct++;
+    sc.times.push((Date.now()-S.qStart)/1000);
+  }
+  toast(ok);
+}
+
+function toast(ok){
+  const el=document.getElementById('toast');
+  el.textContent=ok?'✓ ถูก!':'✗ ผิด';
+  el.className='toast'+(ok?'':' wrong')+' show';
+  setTimeout(()=>el.classList.remove('show'),700);
+}
+
+// ── DASHBOARD ────────────────────────────────────────────────────────────────
+function showDash(){
+  showScr('dashboard');
+  const sc=S.scores;
+  const now=new Date();
+  const diffNames={easy:'Easy',normal:'Normal',hard:'Hard'};
+  const isSingle=S.singleTask;
+  const taskIdx=S.taskIdx;
+
+  const totAtt=sc.reduce((a,s)=>a+s.attempted,0);
+  const totCor=sc.reduce((a,s)=>a+s.correct,0);
+  const allT=sc.flatMap(s=>s.times);
+  const avgAll=allT.length?(allT.reduce((a,b)=>a+b,0)/allT.length).toFixed(2):'—';
+  const acc=totAtt?Math.round(totCor/totAtt*100):0;
+
+  const entry={ts:Date.now(),diff:S.difficulty,totalAttempted:totAtt,totalCorrect:totCor,accuracy:acc,avgTime:parseFloat(avgAll)||0,
+    tasks:sc.map(s=>({attempted:s.attempted,correct:s.correct,acc:s.attempted?Math.round(s.correct/s.attempted*100):0})),
+    singleTask:isSingle,singleTaskId:isSingle?TASKS[taskIdx].id:null};
+  saveHistory(entry);
+  const hist=loadHistory();
+  const prev=hist[1];
+
+  document.getElementById('dash-h').textContent=
+    isSingle?`ผล Task ${TASKS[taskIdx].id} — ${TASKS[taskIdx].name}`:'ผลการทดสอบ GIA';
+
+  const dAcc=prev?acc-prev.accuracy:null;
+  const dTxt=dAcc===null?'':
+    dAcc>0?` · <span style="color:#22a06b;font-weight:700">▲ +${dAcc}%</span>`:
+    dAcc<0?` · <span style="color:#e24b4a;font-weight:700">▼ ${dAcc}%</span>`:
+    ` · <span style="color:#999">เท่าเดิม</span>`;
+  document.getElementById('dash-sub').innerHTML=
+    (isSingle?'Single Task · ':'')+diffNames[S.difficulty]+' · '+
+    now.toLocaleDateString('th-TH',{year:'numeric',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'})+dTxt;
+
+  document.getElementById('tsgrid').innerHTML=sc.map((s,i)=>{
+    const active=!isSingle||i===taskIdx;
+    const tacc=s.attempted?Math.round(s.correct/s.attempted*100):0;
+    const avg=s.times.length?(s.times.reduce((a,b)=>a+b,0)/s.times.length).toFixed(1):'—';
+    const pt=prev&&prev.tasks?prev.tasks[i]:null;
+    const td=active&&pt&&pt.attempted?tacc-pt.acc:null;
+    const tdBadge=td===null?'':td>0?`<span style="font-size:9px;color:#22a06b;font-weight:700;display:block">▲${td}%</span>`:
+      td<0?`<span style="font-size:9px;color:#e24b4a;font-weight:700;display:block">▼${td}%</span>`:'';
+    return `<div class="tsbox${active?'':' tsbox-inactive'}">
+      <span class="tsn">${TASKS[i].name}</span>
+      <span class="tsa">${s.attempted}</span>
+      <span class="tsacc">${tacc}%${tdBadge}</span>
+      <span class="tst">${avg}s/ข้อ</span>
+    </div>`;
+  }).join('');
+
+  document.getElementById('sumrow').innerHTML=`
+    <div class="sumbox"><span class="sl">ข้อทั้งหมด</span><span class="sv">${totAtt}</span><span class="ss">ข้อที่ทำได้</span></div>
+    <div class="sumbox"><span class="sl">ความแม่นยำ</span><span class="sv">${acc}%</span><span class="ss">${totCor} ข้อถูก</span></div>
+    <div class="sumbox"><span class="sl">เวลาเฉลี่ย</span><span class="sv">${avgAll}s</span><span class="ss">ต่อข้อ</span></div>`;
+
+  document.getElementById('dash-repeat-btn').textContent=
+    isSingle?`ทำ Task ${TASKS[taskIdx].id} ซ้ำ / เลือก Task ใหม่`:'ทำซ้ำอีกครั้ง';
+
+  drawRadar(sc.map(s=>s.attempted?Math.round(s.correct/s.attempted*100):0));
+  renderHistCard(hist);
+}
+
+function drawRadar(vals){
+  const canvas=document.getElementById('radar');
+  const ctx=canvas.getContext('2d');
+  const cx=150,cy=150,R=108,N=5;
+  ctx.clearRect(0,0,300,300);
+  const labels=TASKS.map(t=>t.short);
+
+  for(let r=1;r<=5;r++){
+    ctx.beginPath();
+    for(let i=0;i<N;i++){
+      const a=(i/N)*Math.PI*2-Math.PI/2;
+      const rr=R*r/5;
+      i===0?ctx.moveTo(cx+rr*Math.cos(a),cy+rr*Math.sin(a))
+           :ctx.lineTo(cx+rr*Math.cos(a),cy+rr*Math.sin(a));
+    }
+    ctx.closePath();
+    ctx.strokeStyle=r===5?'#ccc':'#eee';
+    ctx.lineWidth=r===5?1.5:1;
+    ctx.stroke();
+  }
+  for(let i=0;i<N;i++){
+    const a=(i/N)*Math.PI*2-Math.PI/2;
+    ctx.beginPath();ctx.moveTo(cx,cy);
+    ctx.lineTo(cx+R*Math.cos(a),cy+R*Math.sin(a));
+    ctx.strokeStyle='#ddd';ctx.lineWidth=1;ctx.stroke();
+    ctx.fillStyle='#555';ctx.font='bold 11px system-ui';
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(labels[i],cx+(R+22)*Math.cos(a),cy+(R+22)*Math.sin(a));
+  }
+  ctx.beginPath();
+  for(let i=0;i<N;i++){
+    const a=(i/N)*Math.PI*2-Math.PI/2;
+    const v=vals[i]/100*R;
+    i===0?ctx.moveTo(cx+v*Math.cos(a),cy+v*Math.sin(a))
+         :ctx.lineTo(cx+v*Math.cos(a),cy+v*Math.sin(a));
+  }
+  ctx.closePath();
+  ctx.fillStyle='rgba(232,93,38,.15)';ctx.fill();
+  ctx.strokeStyle='#e85d26';ctx.lineWidth=2.5;ctx.stroke();
+  for(let i=0;i<N;i++){
+    const a=(i/N)*Math.PI*2-Math.PI/2;
+    const v=vals[i]/100*R;
+    const px=cx+v*Math.cos(a),py=cy+v*Math.sin(a);
+    ctx.beginPath();ctx.arc(px,py,5,0,Math.PI*2);
+    ctx.fillStyle='#e85d26';ctx.fill();
+    ctx.fillStyle='#1a1a1a';ctx.font='bold 11px system-ui';
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(vals[i]+'%',cx+(v+18)*Math.cos(a),cy+(v+18)*Math.sin(a));
+  }
+}
+
+// ── UTILS ────────────────────────────────────────────────────────────────────
+function shuf(a){for(let i=a.length-1;i>0;i--){const j=~~(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function rand(n){return Math.floor(Math.random()*n)}
+
+// ── INIT ─────────────────────────────────────────────────────────────────────
+initState();
+updateTimeLimitDisplay();
+</script>
+</body>
+</html>
